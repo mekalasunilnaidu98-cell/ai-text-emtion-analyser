@@ -1,0 +1,2093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>AI Text Emotion Analyzer</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+}
+
+body{
+    font-family:Arial,Helvetica,sans-serif;
+    background:#f1f5f9;
+    color:#172033;
+    transition:.3s;
+}
+
+body.dark{
+    background:#07111f;
+    color:#f8fafc;
+}
+
+header{
+    background:linear-gradient(
+        135deg,
+        #4f46e5,
+        #7c3aed,
+        #9333ea
+    );
+
+    color:white;
+
+    padding:25px 6%;
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+}
+
+header h1{
+    font-size:30px;
+}
+
+header p{
+    margin-top:7px;
+    opacity:.85;
+}
+
+.theme-button{
+    border:none;
+    background:white;
+    color:#4f46e5;
+    padding:12px 18px;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+.container{
+    width:92%;
+    max-width:1400px;
+    margin:30px auto;
+}
+
+.card{
+    background:white;
+    border-radius:18px;
+    padding:25px;
+    margin-bottom:25px;
+
+    box-shadow:
+        0 10px 30px rgba(0,0,0,.07);
+}
+
+.dark .card{
+    background:#111c2d;
+}
+
+textarea{
+    width:100%;
+    min-height:220px;
+
+    resize:vertical;
+
+    border:2px solid #e2e8f0;
+
+    border-radius:15px;
+
+    padding:18px;
+
+    font-size:17px;
+
+    outline:none;
+
+    line-height:1.6;
+}
+
+textarea:focus{
+    border-color:#7c3aed;
+}
+
+.dark textarea{
+    background:#0f172a;
+    color:white;
+    border-color:#334155;
+}
+
+.toolbar{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-top:15px;
+}
+
+button{
+    border:none;
+    padding:12px 18px;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+.analyze{
+    background:#7c3aed;
+    color:white;
+}
+
+.voice{
+    background:#0284c7;
+    color:white;
+}
+
+.clear{
+    background:#ef4444;
+    color:white;
+}
+
+.example{
+    background:#e2e8f0;
+    color:#334155;
+}
+
+.dark .example{
+    background:#334155;
+    color:white;
+}
+
+.result-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:25px;
+}
+
+.emotion-result{
+    text-align:center;
+}
+
+.emotion-icon{
+    font-size:80px;
+}
+
+.emotion-name{
+    font-size:34px;
+    font-weight:bold;
+    margin:10px 0;
+}
+
+.confidence{
+    font-size:20px;
+    color:#64748b;
+}
+
+.progress{
+    height:15px;
+    background:#e2e8f0;
+    border-radius:20px;
+    overflow:hidden;
+    margin-top:15px;
+}
+
+.progress-bar{
+    height:100%;
+    width:0%;
+    background:linear-gradient(
+        90deg,
+        #7c3aed,
+        #ec4899
+    );
+    transition:1s;
+}
+
+.stats{
+    display:grid;
+    grid-template-columns:
+        repeat(4,1fr);
+
+    gap:15px;
+}
+
+.stat{
+    background:#f8fafc;
+    padding:20px;
+    border-radius:14px;
+    text-align:center;
+}
+
+.dark .stat{
+    background:#1e293b;
+}
+
+.stat-icon{
+    font-size:30px;
+}
+
+.stat h3{
+    font-size:24px;
+    margin:8px;
+}
+
+.stat p{
+    color:#64748b;
+}
+
+.analysis-grid{
+    display:grid;
+    grid-template-columns:
+        1fr 1fr;
+
+    gap:25px;
+}
+
+.keyword-container{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-top:15px;
+}
+
+.keyword{
+    background:#ede9fe;
+    color:#6d28d9;
+    padding:8px 13px;
+    border-radius:20px;
+    font-size:14px;
+}
+
+.dark .keyword{
+    background:#312e81;
+    color:#ddd6fe;
+}
+
+.sentiment{
+    padding:18px;
+    border-radius:12px;
+    margin-top:15px;
+}
+
+.positive{
+    background:#dcfce7;
+    color:#166534;
+}
+
+.negative{
+    background:#fee2e2;
+    color:#991b1b;
+}
+
+.neutral{
+    background:#e2e8f0;
+    color:#334155;
+}
+
+.toxic{
+    background:#fee2e2;
+    color:#991b1b;
+    padding:18px;
+    border-radius:12px;
+    margin-top:15px;
+}
+
+.safe{
+    background:#dcfce7;
+    color:#166534;
+    padding:18px;
+    border-radius:12px;
+    margin-top:15px;
+}
+
+.history-item{
+    background:#f8fafc;
+    padding:15px;
+    border-radius:12px;
+    margin-top:10px;
+
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+
+    gap:15px;
+}
+
+.dark .history-item{
+    background:#1e293b;
+}
+
+.history-text{
+    overflow:hidden;
+}
+
+.history-text p{
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+}
+
+.history-emotion{
+    font-size:25px;
+}
+
+.actions{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+}
+
+.export{
+    background:#059669;
+    color:white;
+}
+
+.favorite{
+    background:#f59e0b;
+    color:white;
+}
+
+footer{
+    text-align:center;
+    padding:30px;
+    color:#64748b;
+}
+
+@media(max-width:900px){
+
+    .result-grid,
+    .analysis-grid{
+        grid-template-columns:1fr;
+    }
+
+    .stats{
+        grid-template-columns:
+            repeat(2,1fr);
+    }
+}
+
+@media(max-width:600px){
+
+    header{
+        flex-direction:column;
+        gap:15px;
+        text-align:center;
+    }
+
+    .stats{
+        grid-template-columns:1fr;
+    }
+
+    .toolbar{
+        flex-direction:column;
+    }
+
+    .toolbar button{
+        width:100%;
+    }
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<header>
+
+<div>
+
+<h1>🧠 AI Text Emotion Analyzer</h1>
+
+<p>
+NLP-based Emotion Detection & Text Intelligence
+</p>
+
+</div>
+
+<button
+class="theme-button"
+onclick="toggleTheme()"
+>
+🌙 Dark Mode
+</button>
+
+</header>
+
+
+<div class="container">
+
+
+<!-- TEXT INPUT -->
+
+<div class="card">
+
+<h2>📝 Enter Your Text</h2>
+
+<br>
+
+<textarea
+id="textInput"
+placeholder="Type something here...
+
+Example:
+I am extremely happy today because I received my dream job!"
+></textarea>
+
+
+<div class="toolbar">
+
+<button
+class="analyze"
+onclick="analyzeText()"
+>
+🔍 Analyze Emotion
+</button>
+
+<button
+class="voice"
+onclick="startSpeech()"
+>
+🎤 Speak
+</button>
+
+<button
+class="clear"
+onclick="clearText()"
+>
+🗑️ Clear
+</button>
+
+<button
+class="example"
+onclick="exampleHappy()"
+>
+😊 Happy Example
+</button>
+
+<button
+class="example"
+onclick="exampleAngry()"
+>
+😡 Angry Example
+</button>
+
+<button
+class="example"
+onclick="exampleSad()"
+>
+😢 Sad Example
+</button>
+
+</div>
+
+</div>
+
+
+<!-- RESULT -->
+
+<div class="result-grid">
+
+
+<div class="card emotion-result">
+
+<h2>Detected Emotion</h2>
+
+<br>
+
+<div
+id="emotionIcon"
+class="emotion-icon"
+>
+🤔
+</div>
+
+<div
+id="emotionName"
+class="emotion-name"
+>
+Waiting...
+</div>
+
+<div
+id="confidence"
+class="confidence"
+>
+Confidence: 0%
+</div>
+
+
+<div class="progress">
+
+<div
+id="confidenceBar"
+class="progress-bar"
+></div>
+
+</div>
+
+</div>
+
+
+<div class="card">
+
+<h2>📊 Emotion Distribution</h2>
+
+<br>
+
+<canvas id="emotionChart"></canvas>
+
+</div>
+
+</div>
+
+
+<!-- STATISTICS -->
+
+<div class="card">
+
+<h2>📈 Text Statistics</h2>
+
+<br>
+
+<div class="stats">
+
+
+<div class="stat">
+
+<div class="stat-icon">
+🔤
+</div>
+
+<h3 id="wordCount">
+0
+</h3>
+
+<p>
+Words
+</p>
+
+</div>
+
+
+<div class="stat">
+
+<div class="stat-icon">
+🔡
+</div>
+
+<h3 id="charCount">
+0
+</h3>
+
+<p>
+Characters
+</p>
+
+</div>
+
+
+<div class="stat">
+
+<div class="stat-icon">
+📄
+</div>
+
+<h3 id="sentenceCount">
+0
+</h3>
+
+<p>
+Sentences
+</p>
+
+</div>
+
+
+<div class="stat">
+
+<div class="stat-icon">
+⏱️
+</div>
+
+<h3 id="readingTime">
+0
+</h3>
+
+<p>
+Reading Time
+</p>
+
+</div>
+
+</div>
+
+</div>
+
+
+<!-- NLP ANALYSIS -->
+
+<div class="analysis-grid">
+
+
+<div class="card">
+
+<h2>🔑 Important Keywords</h2>
+
+<div
+id="keywords"
+class="keyword-container"
+>
+No keywords yet.
+</div>
+
+</div>
+
+
+<div class="card">
+
+<h2>💭 Sentiment Analysis</h2>
+
+<div
+id="sentiment"
+class="sentiment neutral"
+>
+Waiting for analysis...
+</div>
+
+</div>
+
+
+<div class="card">
+
+<h2>🚨 Toxic Language Detection</h2>
+
+<div
+id="toxicity"
+class="safe"
+>
+No analysis yet.
+</div>
+
+</div>
+
+
+<div class="card">
+
+<h2>⭐ Analysis Actions</h2>
+
+<br>
+
+<div class="actions">
+
+<button
+class="favorite"
+onclick="saveFavorite()"
+>
+⭐ Save Analysis
+</button>
+
+<button
+class="export"
+onclick="exportReport()"
+>
+📥 Export Report
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+
+<!-- HISTORY -->
+
+<div class="card">
+
+<h2>📜 Analysis History</h2>
+
+<div id="history">
+
+<p style="margin-top:15px;color:#64748b">
+No analysis history yet.
+</p>
+
+</div>
+
+</div>
+
+
+</div>
+
+
+<footer>
+
+AI Text Emotion Detection System<br>
+
+NLP • Machine Learning • Speech Recognition • Data Analytics
+
+</footer>
+
+
+
+<script>
+
+/*
+==========================================
+EMOTION DATA
+==========================================
+*/
+
+const emotionKeywords = {
+
+happy:[
+"happy",
+"joy",
+"excited",
+"great",
+"awesome",
+"wonderful",
+"love",
+"excellent",
+"amazing",
+"success",
+"win",
+"beautiful",
+"fun",
+"glad",
+"pleased",
+"fantastic",
+"delighted"
+],
+
+sad:[
+"sad",
+"cry",
+"crying",
+"depressed",
+"lonely",
+"hurt",
+"pain",
+"unhappy",
+"disappointed",
+"loss",
+"lost",
+"miss",
+"tears",
+"heartbroken",
+"terrible"
+],
+
+angry:[
+"angry",
+"anger",
+"hate",
+"furious",
+"annoyed",
+"irritated",
+"mad",
+"rage",
+"stupid",
+"worst",
+"frustrated",
+"disgusting",
+"idiot"
+],
+
+fear:[
+"afraid",
+"fear",
+"scared",
+"scary",
+"danger",
+"dangerous",
+"worried",
+"worry",
+"panic",
+"terror",
+"nervous",
+"threat"
+],
+
+surprise:[
+"wow",
+"surprised",
+"unexpected",
+"shocked",
+"shock",
+"unbelievable",
+"really",
+"amazing",
+"suddenly"
+],
+
+love:[
+"love",
+"lovely",
+"romantic",
+"heart",
+"care",
+"darling",
+"beautiful",
+"relationship",
+"kiss",
+"together"
+]
+
+};
+
+
+const emotionIcons = {
+
+happy:"😊",
+
+sad:"😢",
+
+angry:"😡",
+
+fear:"😨",
+
+surprise:"😲",
+
+love:"❤️",
+
+neutral:"😐"
+
+};
+
+
+/*
+==========================================
+SENTIMENT WORDS
+==========================================
+*/
+
+const positiveWords=[
+
+"good",
+"great",
+"excellent",
+"amazing",
+"happy",
+"love",
+"wonderful",
+"best",
+"awesome",
+"beautiful",
+"success",
+"win",
+"positive",
+"fantastic",
+"nice"
+
+];
+
+
+const negativeWords=[
+
+"bad",
+"hate",
+"terrible",
+"worst",
+"sad",
+"angry",
+"pain",
+"failure",
+"awful",
+"problem",
+"wrong",
+"disappointed",
+"negative",
+"poor"
+
+];
+
+
+const toxicWords=[
+
+"idiot",
+"stupid",
+"moron",
+"dumb",
+"fool",
+"hate you",
+"shut up",
+"loser",
+"worthless"
+
+];
+
+
+/*
+==========================================
+CHART
+==========================================
+*/
+
+let emotionChart=null;
+
+
+/*
+==========================================
+ANALYZE TEXT
+==========================================
+*/
+
+function analyzeText(){
+
+const text=
+document
+.getElementById("textInput")
+.value
+.trim();
+
+
+if(!text){
+
+alert("Please enter some text.");
+
+return;
+
+}
+
+
+const lower=
+text.toLowerCase();
+
+
+/*
+WORD COUNT
+*/
+
+const words=
+lower
+.match(/\b[\w']+\b/g)
+||[];
+
+
+const wordCount=
+words.length;
+
+
+document
+.getElementById("wordCount")
+.innerText=
+wordCount;
+
+
+/*
+CHARACTER COUNT
+*/
+
+document
+.getElementById("charCount")
+.innerText=
+text.length;
+
+
+/*
+SENTENCE COUNT
+*/
+
+const sentences=
+text
+.split(/[.!?]+/)
+.filter(s=>s.trim());
+
+
+document
+.getElementById("sentenceCount")
+.innerText=
+sentences.length;
+
+
+/*
+READING TIME
+*/
+
+const readingTime=
+Math.max(
+1,
+Math.ceil(wordCount/200)
+);
+
+
+document
+.getElementById("readingTime")
+.innerText=
+readingTime+" min";
+
+
+/*
+==========================================
+EMOTION SCORING
+==========================================
+*/
+
+let scores={};
+
+
+Object.keys(emotionKeywords)
+.forEach(emotion=>{
+
+scores[emotion]=0;
+
+emotionKeywords[emotion]
+.forEach(word=>{
+
+const regex=
+new RegExp(
+"\\b"+
+word
+.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")
++"\\b",
+"gi"
+);
+
+const matches=
+lower.match(regex);
+
+if(matches){
+
+scores[emotion]+=matches.length;
+
+}
+
+});
+
+});
+
+
+/*
+CONTEXT BOOST
+*/
+
+if(
+lower.includes("very happy") ||
+lower.includes("extremely happy")
+){
+
+scores.happy+=3;
+
+}
+
+
+if(
+lower.includes("very sad") ||
+lower.includes("deeply sad")
+){
+
+scores.sad+=3;
+
+}
+
+
+if(
+lower.includes("so angry") ||
+lower.includes("very angry")
+){
+
+scores.angry+=3;
+
+}
+
+
+/*
+FIND EMOTION
+*/
+
+let detected="neutral";
+
+let highest=0;
+
+
+Object.keys(scores)
+.forEach(emotion=>{
+
+if(scores[emotion]>highest){
+
+highest=
+scores[emotion];
+
+detected=
+emotion;
+
+}
+
+});
+
+
+/*
+CONFIDENCE
+*/
+
+const total=
+Object.values(scores)
+.reduce(
+(a,b)=>a+b,
+0
+);
+
+
+let confidence=50;
+
+
+if(total>0){
+
+confidence=
+Math.min(
+95,
+Math.round(
+50+
+(scores[detected]/total)*45
+)
+);
+
+}
+
+
+if(detected==="neutral"){
+
+confidence=60;
+
+}
+
+
+/*
+DISPLAY EMOTION
+*/
+
+document
+.getElementById("emotionIcon")
+.innerText=
+emotionIcons[detected];
+
+
+document
+.getElementById("emotionName")
+.innerText=
+capitalize(detected);
+
+
+document
+.getElementById("confidence")
+.innerText=
+"Confidence: "+
+confidence+
+"%";
+
+
+setTimeout(()=>{
+
+document
+.getElementById("confidenceBar")
+.style.width=
+confidence+"%";
+
+},100);
+
+
+/*
+CHART
+*/
+
+createEmotionChart(scores);
+
+
+/*
+KEYWORDS
+*/
+
+extractKeywords(words);
+
+
+/*
+SENTIMENT
+*/
+
+analyzeSentiment(words);
+
+
+/*
+TOXICITY
+*/
+
+detectToxicity(lower);
+
+
+/*
+HISTORY
+*/
+
+addHistory(
+text,
+detected,
+confidence
+);
+
+}
+
+
+/*
+==========================================
+CAPITALIZE
+==========================================
+*/
+
+function capitalize(word){
+
+return word
+.charAt(0)
+.toUpperCase()
++
+word.slice(1);
+
+}
+
+
+/*
+==========================================
+EMOTION CHART
+==========================================
+*/
+
+function createEmotionChart(scores){
+
+const labels=[
+"Happy",
+"Sad",
+"Angry",
+"Fear",
+"Surprise",
+"Love"
+];
+
+
+const data=[
+scores.happy,
+scores.sad,
+scores.angry,
+scores.fear,
+scores.surprise,
+scores.love
+];
+
+
+if(data.every(x=>x===0)){
+
+data.fill(1);
+
+}
+
+
+if(emotionChart){
+
+emotionChart.destroy();
+
+}
+
+
+emotionChart=
+new Chart(
+document
+.getElementById("emotionChart"),
+{
+
+type:"doughnut",
+
+data:{
+
+labels:labels,
+
+datasets:[{
+
+data:data,
+
+backgroundColor:[
+
+"#22c55e",
+"#3b82f6",
+"#ef4444",
+"#f59e0b",
+"#a855f7",
+"#ec4899"
+
+]
+
+}]
+
+},
+
+options:{
+
+responsive:true,
+
+plugins:{
+
+legend:{
+position:"bottom"
+}
+
+}
+
+}
+
+});
+
+}
+
+
+/*
+==========================================
+KEYWORD EXTRACTION
+==========================================
+*/
+
+function extractKeywords(words){
+
+const stopWords=[
+
+"the","is","a","an",
+"and","or","but",
+"to","of","in",
+"on","for","with",
+"this","that",
+"it","i","you",
+"he","she","we",
+"they","was","are",
+"am","be","have",
+"has","had","my",
+"your","our","their",
+"very","so","really"
+
+];
+
+
+const frequency={};
+
+
+words.forEach(word=>{
+
+if(
+word.length>3 &&
+!stopWords.includes(word)
+){
+
+frequency[word]=
+(frequency[word]||0)+1;
+
+}
+
+});
+
+
+const sorted=
+Object.entries(frequency)
+.sort((a,b)=>b[1]-a[1])
+.slice(0,15);
+
+
+const container=
+document
+.getElementById("keywords");
+
+
+container.innerHTML="";
+
+
+if(sorted.length===0){
+
+container.innerText=
+"No important keywords found.";
+
+return;
+
+}
+
+
+sorted.forEach(([word,count])=>{
+
+const span=
+document.createElement("span");
+
+span.className="keyword";
+
+span.innerText=
+word+
+" ×"+
+count;
+
+container.appendChild(span);
+
+});
+
+}
+
+
+/*
+==========================================
+SENTIMENT
+==========================================
+*/
+
+function analyzeSentiment(words){
+
+let positive=0;
+
+let negative=0;
+
+
+words.forEach(word=>{
+
+if(
+positiveWords
+.includes(word)
+){
+
+positive++;
+
+}
+
+
+if(
+negativeWords
+.includes(word)
+){
+
+negative++;
+
+}
+
+});
+
+
+const element=
+document
+.getElementById("sentiment");
+
+
+if(positive>negative){
+
+element.className=
+"sentiment positive";
+
+element.innerHTML=
+`
+<strong>😊 Positive Sentiment</strong>
+<br><br>
+Positive words detected:
+${positive}
+`;
+
+}
+
+else if(negative>positive){
+
+element.className=
+"sentiment negative";
+
+element.innerHTML=
+`
+<strong>😟 Negative Sentiment</strong>
+<br><br>
+Negative words detected:
+${negative}
+`;
+
+}
+
+else{
+
+element.className=
+"sentiment neutral";
+
+element.innerHTML=
+`
+<strong>😐 Neutral Sentiment</strong>
+<br><br>
+The text contains balanced sentiment.
+`;
+
+}
+
+}
+
+
+/*
+==========================================
+TOXICITY
+==========================================
+*/
+
+function detectToxicity(text){
+
+const found=[];
+
+
+toxicWords.forEach(word=>{
+
+if(text.includes(word)){
+
+found.push(word);
+
+}
+
+});
+
+
+const element=
+document
+.getElementById("toxicity");
+
+
+if(found.length){
+
+element.className="toxic";
+
+element.innerHTML=
+`
+<strong>⚠️ Potentially Toxic Language</strong>
+<br><br>
+
+Detected terms:
+${found.join(", ")}
+
+`;
+
+}
+
+else{
+
+element.className="safe";
+
+element.innerHTML=
+`
+<strong>✅ No obvious toxic language</strong>
+<br><br>
+
+No words from the basic toxicity dictionary were detected.
+`;
+
+}
+
+}
+
+
+/*
+==========================================
+HISTORY
+==========================================
+*/
+
+function addHistory(
+text,
+emotion,
+confidence
+){
+
+let history=
+JSON.parse(
+localStorage.getItem(
+"emotionHistory"
+) || "[]"
+);
+
+
+history.unshift({
+
+text:text,
+
+emotion:emotion,
+
+confidence:confidence,
+
+time:new Date()
+.toLocaleString()
+
+});
+
+
+history=
+history.slice(0,10);
+
+
+localStorage.setItem(
+"emotionHistory",
+JSON.stringify(history)
+);
+
+
+displayHistory();
+
+}
+
+
+function displayHistory(){
+
+const container=
+document
+.getElementById("history");
+
+
+const history=
+JSON.parse(
+localStorage.getItem(
+"emotionHistory"
+) || "[]"
+);
+
+
+if(!history.length){
+
+container.innerHTML=
+`
+<p style="margin-top:15px;color:#64748b">
+No analysis history yet.
+</p>
+`;
+
+return;
+
+}
+
+
+container.innerHTML="";
+
+
+history.forEach(item=>{
+
+container.innerHTML+=`
+
+<div class="history-item">
+
+<div class="history-text">
+
+<strong>
+${item.time}
+</strong>
+
+<p>
+${escapeHTML(item.text)}
+</p>
+
+</div>
+
+<div class="history-emotion">
+
+${emotionIcons[item.emotion]}
+
+</div>
+
+</div>
+
+`;
+
+});
+
+}
+
+
+/*
+==========================================
+FAVORITE
+==========================================
+*/
+
+function saveFavorite(){
+
+const text=
+document
+.getElementById("textInput")
+.value
+.trim();
+
+
+if(!text){
+
+alert(
+"Analyze some text first."
+);
+
+return;
+
+}
+
+
+let favorites=
+JSON.parse(
+localStorage.getItem(
+"favoriteTexts"
+) || "[]"
+);
+
+
+favorites.unshift({
+
+text:text,
+
+time:new Date()
+.toLocaleString()
+
+});
+
+
+favorites=
+favorites.slice(0,20);
+
+
+localStorage.setItem(
+"favoriteTexts",
+JSON.stringify(favorites)
+);
+
+
+alert(
+"⭐ Analysis saved successfully!"
+);
+
+}
+
+
+/*
+==========================================
+EXPORT
+==========================================
+*/
+
+function exportReport(){
+
+const text=
+document
+.getElementById("textInput")
+.value
+.trim();
+
+
+if(!text){
+
+alert(
+"Analyze some text first."
+);
+
+return;
+
+}
+
+
+const emotion=
+document
+.getElementById("emotionName")
+.innerText;
+
+
+const confidence=
+document
+.getElementById("confidence")
+.innerText;
+
+
+const words=
+document
+.getElementById("wordCount")
+.innerText;
+
+
+const sentiment=
+document
+.getElementById("sentiment")
+.innerText;
+
+
+const report=
+
+`
+AI TEXT EMOTION ANALYSIS REPORT
+================================
+
+Date:
+${new Date().toLocaleString()}
+
+INPUT TEXT
+----------
+${text}
+
+EMOTION
+-------
+${emotion}
+
+${confidence}
+
+STATISTICS
+----------
+Words: ${words}
+Characters:
+${document.getElementById("charCount").innerText}
+
+Sentences:
+${document.getElementById("sentenceCount").innerText}
+
+Reading Time:
+${document.getElementById("readingTime").innerText}
+
+SENTIMENT
+---------
+${sentiment}
+
+================================
+AI Text Emotion Analyzer
+`;
+
+
+const blob=
+new Blob(
+[report],
+{
+type:"text/plain"
+}
+);
+
+
+const url=
+URL.createObjectURL(blob);
+
+
+const link=
+document.createElement("a");
+
+
+link.href=url;
+
+link.download=
+"emotion-analysis-report.txt";
+
+
+link.click();
+
+
+URL.revokeObjectURL(url);
+
+}
+
+
+/*
+==========================================
+SPEECH TO TEXT
+==========================================
+*/
+
+function startSpeech(){
+
+const SpeechRecognition=
+window.SpeechRecognition ||
+window.webkitSpeechRecognition;
+
+
+if(!SpeechRecognition){
+
+alert(
+"Speech recognition is not supported in this browser."
+);
+
+return;
+
+}
+
+
+const recognition=
+new SpeechRecognition();
+
+
+recognition.lang="en-US";
+
+recognition.interimResults=false;
+
+recognition.continuous=false;
+
+
+recognition.onstart=()=>{
+
+alert(
+"🎤 Listening... Speak now."
+);
+
+};
+
+
+recognition.onresult=
+event=>{
+
+const transcript=
+event
+.results[0][0]
+.transcript;
+
+
+document
+.getElementById("textInput")
+.value +=
+" "+
+transcript;
+
+};
+
+
+recognition.onerror=
+event=>{
+
+alert(
+"Speech recognition error: "+
+event.error
+);
+
+};
+
+
+recognition.start();
+
+}
+
+
+/*
+==========================================
+EXAMPLES
+==========================================
+*/
+
+function exampleHappy(){
+
+document
+.getElementById("textInput")
+.value=
+"I am extremely happy and excited today! I got my dream job and my family is very proud of me. Everything is wonderful.";
+
+}
+
+
+function exampleAngry(){
+
+document
+.getElementById("textInput")
+.value=
+"I am extremely angry and frustrated about this terrible situation. The service was bad and the experience was disappointing.";
+
+}
+
+
+function exampleSad(){
+
+document
+.getElementById("textInput")
+.value=
+"I feel very sad and lonely today. I miss my friends and I am disappointed because everything went wrong.";
+
+}
+
+
+/*
+==========================================
+CLEAR
+==========================================
+*/
+
+function clearText(){
+
+document
+.getElementById("textInput")
+.value="";
+
+
+document
+.getElementById("emotionIcon")
+.innerText="🤔";
+
+
+document
+.getElementById("emotionName")
+.innerText="Waiting...";
+
+
+document
+.getElementById("confidence")
+.innerText=
+"Confidence: 0%";
+
+
+document
+.getElementById("confidenceBar")
+.style.width="0%";
+
+
+document
+.getElementById("wordCount")
+.innerText="0";
+
+
+document
+.getElementById("charCount")
+.innerText="0";
+
+
+document
+.getElementById("sentenceCount")
+.innerText="0";
+
+
+document
+.getElementById("readingTime")
+.innerText="0";
+
+
+document
+.getElementById("keywords")
+.innerText=
+"No keywords yet.";
+
+}
+
+
+/*
+==========================================
+DARK MODE
+==========================================
+*/
+
+function toggleTheme(){
+
+document
+.body
+.classList
+.toggle("dark");
+
+}
+
+
+/*
+==========================================
+HTML SECURITY
+==========================================
+*/
+
+function escapeHTML(text){
+
+return text
+.replace(/&/g,"&amp;")
+.replace(/</g,"&lt;")
+.replace(/>/g,"&gt;")
+.replace(/"/g,"&quot;")
+.replace(/'/g,"&#039;");
+
+}
+
+
+/*
+==========================================
+LOAD HISTORY
+==========================================
+*/
+
+displayHistory();
+
+</script>
+
+</body>
+</html>
